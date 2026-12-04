@@ -286,7 +286,7 @@
 
   let loadedMembers = false, loadedClans = false, loadedSettings = false, loadedPersonal = false;
 
-  function freshScoped(){ return {rankDate:null, trendNames:[], manageFilter:[], manageDateRangeStart:null, manageDateRangeEnd:null, manageSortKey:'date', manageSortDir:'desc', bulkDate: yesterdayStr(), registerMode:'paste', pasteDate:null, tableSub:'avgRank', tableGroup:'avg', tableWeekday:'月', tableRangeStart:null, tableRangeEnd:null, calOpenField:null, calViewMonth:null, graphMode:'weekday', graphMetric:'rank', graphBoss:'月', graphRangeStart:null, graphRangeEnd:null, manualExtraRows:0, manualDraft:{}}; }
+  function freshScoped(){ return {rankDate:null, trendNames:[], manageFilter:[], manageDateRangeStart:null, manageDateRangeEnd:null, manageSortKey:'date', manageSortDir:'desc', bulkDate: yesterdayStr(), registerMode:'paste', pasteDate:null, tableSub:'avgRank', tableGroup:'avg', tableWeekday:'月', tableRangeStart:null, tableRangeEnd:null, calOpenField:null, calViewMonth:null, graphMode:'weekday', graphMetric:'rank', graphBoss:'月', graphRangeStart:null, graphRangeEnd:null, manualExtraRows:{}, manualDraft:{}}; }
 
   const DEFAULT_COLLAPSE_OPEN = {
     clanSettings:false, roster:false, bulkRegister:true,
@@ -1779,7 +1779,8 @@
             ${(()=>{
               const draft = (sd.manualDraft && sd.manualDraft[bulkDate]) || null;
               const maxStoredRank = entries.filter(e=>e.date===bulkDate && e.rank!=null).reduce((m,e)=>Math.max(m,e.rank),0);
-              const rowCount = Math.max(15, maxStoredRank, 15 + (sd.manualExtraRows||0));
+              const extraMap = (sd.manualExtraRows && typeof sd.manualExtraRows==='object') ? sd.manualExtraRows : {};
+              const rowCount = Math.max(15, maxStoredRank) + (extraMap[bulkDate]||0);
               const historyMap = buildRecentRankHistory(scope, 10);
               return Array.from({length:rowCount}, (_,i)=>i+1).map(rank=>{
               const rec = entries.find(e=>e.date===bulkDate && e.rank===rank);
@@ -2110,7 +2111,12 @@
     }
     if(action==='tableWeekday'){ sd.tableWeekday = val; render(); return; }
     if(action==='registerMode'){ sd.registerMode = val; render(); return; }
-    if(action==='addManualRankRow'){ sd.manualExtraRows = (sd.manualExtraRows||0) + 1; render(); return; }
+    if(action==='addManualRankRow'){
+      if(!sd.manualExtraRows || typeof sd.manualExtraRows!=='object') sd.manualExtraRows = {};
+      const bd = sd.bulkDate || yesterdayStr();
+      sd.manualExtraRows[bd] = (sd.manualExtraRows[bd]||0) + 1;
+      render(); return;
+    }
 
     if(action==='noop'){ return; }
     if(action==='showHistory'){ state.modal = {scope, name: val}; render(); return; }
